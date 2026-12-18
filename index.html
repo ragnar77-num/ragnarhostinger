@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ragnar Hosting</title>
+  <style>
+    :root {
+      --bg-0: #0a0e17;
+      --bg-1: #0f1520;
+      --bg-2: #131b2a;
+      --card: rgba(19, 27, 42, 0.8);
+      --border: rgba(0, 229, 255, 0.2);
+      --border-strong: rgba(139, 92, 246, 0.5);
+      --text: #e6edf7;
+      --muted: #8fa1bd;
+      --cyan: #00e5ff;
+      --violet: #8b5cf6;
+      --ok: #22c55e;
+      --err: #ef4444;
+      --warn: #f59e0b;
+      --radius: 16px;
+      --shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+    body.theme-violet { --cyan: #a855f7; --violet: #38bdf8; }
+    body.theme-emerald { --cyan: #10b981; --violet: #06b6d4; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100%;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(0, 229, 255, 0.11), transparent 38%),
+        radial-gradient(circle at 88% 18%, rgba(139, 92, 246, 0.13), transparent 42%),
+        linear-gradient(180deg, var(--bg-0) 0%, var(--bg-1) 55%, var(--bg-0) 100%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-0); }
+    ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, var(--cyan), var(--violet)); border-radius: 999px; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 40; height: 64px; padding: 0 18px;
+      display: flex; align-items: center; justify-content: space-between;
+      background: rgba(10, 14, 23, 0.8); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border);
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .dots-btn {
+      width: 46px; height: 46px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg-2); color: var(--text); display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: all 0.2s ease;
+    }
+    .dots-btn:hover { border-color: var(--cyan); box-shadow: 0 0 18px rgba(0, 229, 255, 0.25); }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; cursor: pointer; }
+    .brand-badge {
+      width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.2), rgba(139, 92, 246, 0.25));
+      border: 1px solid var(--border-strong); color: var(--cyan);
+    }
+    .avatar {
+      width: 40px; height: 40px; border-radius: 50%; border: none; cursor: pointer;
+      background: linear-gradient(135deg, var(--cyan), var(--violet)); color: #070b12; font-weight: 800;
+      display: grid; place-items: center;
+    }
+
+    .overlay {
+      position: fixed; inset: 0; z-index: 60; background: rgba(3, 6, 12, 0.68);
+      backdrop-filter: blur(4px); opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
+    }
+    .overlay.open { opacity: 1; pointer-events: auto; }
+    .drawer {
+      position: fixed; top: 0; left: 0; bottom: 0; width: 33vw; min-width: 280px; max-width: 440px; z-index: 70;
+      background: linear-gradient(180deg, rgba(15, 21, 32, 0.97), rgba(10, 14, 23, 0.99));
+      backdrop-filter: blur(22px); border-right: 1px solid var(--border-strong);
+      transform: translateX(-104%); transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      padding: 22px 16px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .drawer.open { transform: translateX(0); }
+    @media (max-width: 768px) { .drawer { width: 80vw; max-width: 80vw; min-width: 0; } }
+    .drawer-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1.4px; color: var(--muted); padding: 0 10px 10px; border-bottom: 1px solid rgba(255,255,255,0.06); margin-bottom: 6px; }
+    .nav-item {
+      width: 100%; display: flex; align-items: center; gap: 12px; padding: 13px 14px; border-radius: 12px;
+      border: 1px solid transparent; background: transparent; color: var(--text); font-size: 0.96rem; cursor: pointer; text-align: left;
+    }
+    .nav-item:hover { background: rgba(0, 229, 255, 0.08); border-color: rgba(0, 229, 255, 0.25); }
+    .nav-item.active { background: linear-gradient(90deg, rgba(0, 229, 255, 0.16), rgba(139, 92, 246, 0.16)); border-color: var(--border-strong); box-shadow: inset 3px 0 0 var(--cyan); }
+
+    .container { max-width: 1120px; margin: 0 auto; padding: 28px 18px 88px; }
+    .page-anim { animation: pageIn 0.3s ease; }
+    @keyframes pageIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .page-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 22px; }
+    .page-header h1 { font-size: 1.65rem; background: linear-gradient(90deg, #fff, var(--cyan)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .muted { color: var(--muted); font-size: 0.92rem; }
+
+    .card { background: var(--card); backdrop-filter: blur(18px); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 18px; }
+    .stat-val { font-size: 2rem; font-weight: 800; margin-top: 6px; color: var(--cyan); }
+
+    .btn {
+      position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 15px; border-radius: 11px; border: 1px solid var(--border); background: var(--bg-2); color: var(--text);
+      font-weight: 600; font-size: 0.88rem; cursor: pointer; transition: all 0.2s ease;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--cyan); box-shadow: 0 0 16px rgba(0, 229, 255, 0.22); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, var(--cyan), var(--violet)); color: #060911; border: none; font-weight: 700; }
+    .btn-ok { border-color: rgba(34, 197, 94, 0.45); color: var(--ok); }
+    .btn-warn { border-color: rgba(245, 158, 11, 0.45); color: var(--warn); }
+    .btn-err { border-color: rgba(239, 68, 68, 0.45); color: var(--err); }
+
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .field label { font-size: 0.85rem; color: var(--muted); }
+    .input, select {
+      width: 100%; padding: 12px 14px; border-radius: 11px; border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(10, 14, 23, 0.85); color: var(--text); font-size: 0.94rem; outline: none;
+    }
+    .input:focus, select:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.16); }
+
+    .custom-check { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+    .custom-check input { display: none; }
+    .checkmark { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--border-strong); background: var(--bg-0); display: grid; place-items: center; }
+    .custom-check input:checked + .checkmark { background: linear-gradient(135deg, var(--cyan), var(--violet)); border-color: transparent; }
+
+    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .dot-pulse { width: 8px; height: 8px; border-radius: 50%; animation: pulse 1.6s infinite; }
+    @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.4); opacity: 0.55; } }
+    .b-ok { background: rgba(34, 197, 94, 0.15); color: var(--ok); } .b-ok .dot-pulse { background: var(--ok); }
+    .b-warn { background: rgba(245, 158, 11, 0.15); color: var(--warn); } .b-warn .dot-pulse { background: var(--warn); }
+    .b-err { background: rgba(239, 68, 68, 0.15); color: var(--err); } .b-err .dot-pulse { background: var(--err); }
+
+    .dropzone { border: 2px dashed rgba(0, 229, 255, 0.35); border-radius: 18px; padding: 38px 20px; text-align: center; background: rgba(10, 14, 23, 0.55); cursor: pointer; }
+    .dropzone:hover, .dropzone.drag { border-color: var(--cyan); background: rgba(0, 229, 255, 0.08); }
+    .progress { width: 100%; height: 10px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; margin: 10px 0; }
+    .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--violet)); transition: width 0.25s ease; }
+
+    .console {
+      margin-top: 12px; background: #060911; border: 1px solid rgba(0, 229, 255, 0.22); border-radius: 12px;
+      padding: 14px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.84rem;
+      line-height: 1.55; max-height: 280px; overflow-y: auto; color: #c8f7ff; white-space: pre-wrap;
+    }
+
+    .file-card { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; }
+    .file-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .file-meta { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.84rem; color: var(--muted); }
+    .file-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 18px; }
+    .tab { flex: 1; padding: 11px; border-radius: 11px; border: 1px solid var(--border); background: var(--bg-2); color: var(--muted); font-weight: 700; cursor: pointer; }
+    .tab.active { color: #060911; background: linear-gradient(135deg, var(--cyan), var(--violet)); border-color: transparent; }
+
+    .spinner { width: 18px; height: 18px; border: 2.5px solid rgba(255,255,255,0.25); border-top-color: var(--cyan); border-radius: 50%; animation: spin 0.75s linear infinite; display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .modal-backdrop { position: fixed; inset: 0; z-index: 90; background: rgba(2, 5, 11, 0.78); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 18px; }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: 100%; max-width: 460px; background: var(--bg-1); border: 1px solid var(--border-strong); border-radius: 18px; padding: 22px; }
+
+    .toast-wrap { position: fixed; right: 18px; bottom: 76px; z-index: 120; display: flex; flex-direction: column; gap: 8px; }
+    .toast { padding: 12px 16px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--border); box-shadow: var(--shadow); font-size: 0.9rem; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.07); text-align: left; }
+    th { color: var(--muted); }
+
+    .cmd-bar {
+      position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 45;
+      width: min(560px, calc(100% - 28px)); display: flex; gap: 8px; padding: 8px; border-radius: 14px;
+      background: rgba(15, 21, 32, 0.9); backdrop-filter: blur(16px); border: 1px solid var(--border); box-shadow: var(--shadow);
+    }
+    .cmd-bar input { flex: 1; background: transparent; border: none; color: var(--text); padding: 6px 10px; font-size: 0.9rem; outline: none; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="dots-btn" id="menuBtn" aria-label="Menü">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+          <circle cx="12" cy="5" r="2.2" /><circle cx="12" cy="12" r="2.2" /><circle cx="12" cy="19" r="2.2" />
+        </svg>
+      </button>
+      <div class="brand" id="brandLogo">
+        <span class="brand-badge">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+          </svg>
+        </span>
+        <span>Ragnar Hosting</span>
+      </div>
+    </div>
+    <button class="avatar" id="avatarBtn" title="Profilim">RH</button>
+  </header>
+
+  <div class="overlay" id="overlay"></div>
+
+  <aside class="drawer" id="drawer">
+    <div class="drawer-title">Ragnar Hosting Menü</div>
+    <button class="nav-item" data-route="#/dashboard"><span>Dashboard</span></button>
+    <button class="nav-item" data-route="#/dosyalarim"><span>Dosyalarım</span></button>
+    <button class="nav-item" data-route="#/dosya-yukle"><span>Dosya Yükle</span></button>
+    <button class="nav-item" data-route="#/modul-yukle"><span>Modül Yükle</span></button>
+    <button class="nav-item" data-route="#/profilim"><span>Profilim</span></button>
+    <button class="nav-item" data-route="#/ayarlar"><span>Ayarlar</span></button>
+  </aside>
+
+  <main class="container" id="app"></main>
+
+  <form class="cmd-bar" id="cmdForm" autocomplete="off">
+    <input id="cmdInput" placeholder="Komut girin... (/help)" />
+    <button class="btn btn-primary" type="submit">Gönder</button>
+  </form>
+
+  <div class="modal-backdrop" id="modalBackdrop"><div class="modal" id="modalBox"></div></div>
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <script>
+    const ROUTES = {
+      "#/dashboard": { title: "Dashboard — Ragnar Hosting", render: renderDashboard },
+      "#/dosyalarim": { title: "Dosyalarım — Ragnar Hosting", render: renderFiles },
+      "#/dosya-yukle": { title: "Dosya Yükle — Ragnar Hosting", render: renderUpload },
+      "#/modul-yukle": { title: "Modül Yükle — Ragnar Hosting", render: renderModules },
+      "#/profilim": { title: "Profilim — Ragnar Hosting", render: renderProfile },
+      "#/ayarlar": { title: "Ayarlar — Ragnar Hosting", render: renderSettings },
+    };
+
+    const Store = {
+      get(k, f) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : f; } catch { return f; } },
+      set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+    };
+
+    const State = {
+      user: Store.get("ragnar_session", null),
+      files: Store.get("ragnar_files", []),
+      logs: Store.get("ragnar_logs", {}),
+      activities: Store.get("ragnar_activities", []),
+      settings: Store.get("ragnar_settings", { theme: "cyan", notifications: true }),
+      selectedFileId: null,
+      robotVerified: false,
+      adminAuth: false,
+      adminPass: "",
+      adminData: null,
+      logTimer: null,
+    };
+
+    function applyTheme() {
+      document.body.classList.remove("theme-violet", "theme-emerald");
+      if (State.settings.theme === "violet") document.body.classList.add("theme-violet");
+      if (State.settings.theme === "emerald") document.body.classList.add("theme-emerald");
+    }
+
+    function toast(msg, type = "info") {
+      if (!State.settings.notifications && type === "info") return;
+      const el = document.createElement("div");
+      el.className = "toast";
+      el.style.borderColor = type === "err" ? "var(--err)" : type === "ok" ? "var(--ok)" : "var(--cyan)";
+      el.textContent = msg;
+      document.getElementById("toastWrap").appendChild(el);
+      setTimeout(() => el.remove(), 3400);
+    }
+
+    function pushActivity(text) {
+      State.activities.unshift({ time: new Date().toLocaleTimeString("tr-TR"), text });
+      State.activities = State.activities.slice(0, 25);
+      Store.set("ragnar_activities", State.activities);
+    }
+
+    function appendLocalLog(fileId, line) {
+      const arr = State.logs[fileId] || [];
+      arr.push(`[${new Date().toLocaleTimeString("tr-TR")}] ${line}`);
+      State.logs[fileId] = arr.slice(-300);
+      Store.set("ragnar_logs", State.logs);
+    }
+
+    function formatBytes(b) {
+      if (!b) return "0 B";
+      const k = 1024, u = ["B", "KB", "MB", "GB"], i = Math.floor(Math.log(b) / Math.log(k));
+      return `${(b / Math.pow(k, i)).toFixed(1)} ${u[i]}`;
+    }
+
+    function initials(n = "RH") { return n.slice(0, 2).toUpperCase(); }
+
+    const drawer = document.getElementById("drawer");
+    const overlay = document.getElementById("overlay");
+    const openDrawer = () => { drawer.classList.add("open"); overlay.classList.add("open"); };
+    const closeDrawer = () => { drawer.classList.remove("open"); overlay.classList.remove("open"); };
+
+    document.getElementById("menuBtn").addEventListener("click", openDrawer);
+    overlay.addEventListener("click", closeDrawer);
+    document.getElementById("avatarBtn").addEventListener("click", () => navigate("#/profilim"));
+    document.getElementById("brandLogo").addEventListener("click", () => navigate("#/dashboard"));
+    document.querySelectorAll(".nav-item").forEach(b => b.addEventListener("click", () => { closeDrawer(); navigate(b.dataset.route); }));
+
+    function navigate(hash) {
+      if (window.location.hash !== hash) window.location.hash = hash;
+      else renderRoute();
+    }
+    window.addEventListener("hashchange", () => { closeDrawer(); renderRoute(); });
+
+    function setActiveNav(hash) {
+      document.querySelectorAll(".nav-item").forEach(el => el.classList.toggle("active", el.dataset.route === hash));
+    }
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, opts);
+      const text = await res.text();
+      let data = {};
+      try { data = text ? JSON.parse(text) : {}; } catch { data = { error: text || `HTTP ${res.status}` }; }
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    function openModal(html) {
+      document.getElementById("modalBox").innerHTML = html;
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+    function closeModal() { document.getElementById("modalBackdrop").classList.remove("open"); }
+    document.getElementById("modalBackdrop").addEventListener("click", e => { if (e.target.id === "modalBackdrop") closeModal(); });
+
+    async function syncUserFiles() {
+      if (!State.user) return;
+      try {
+        const d = await api(`/api/files?user_id=${encodeURIComponent(State.user.id)}`);
+        State.files = d.files || [];
+        Store.set("ragnar_files", State.files);
+      } catch (err) {
+        toast(`Dosya listesi alınamadı: ${err.message}`, "err");
+      }
+    }
+
+    function renderRoute() {
+      if (State.logTimer) { clearInterval(State.logTimer); State.logTimer = null; }
+      const app = document.getElementById("app");
+      const hash = window.location.hash || "#/dashboard";
+
+      if (hash === "#/admin") {
+        document.title = "Ragnar Hosting";
+        setActiveNav("");
+        app.innerHTML = `<div class="page-anim">${renderAdminPanel()}</div>`;
+        bindAdminEvents();
+        return;
+      }
+      if (!State.user) {
+        document.title = "Giriş — Ragnar Hosting";
+        setActiveNav("");
+        app.innerHTML = `<div class="page-anim">${renderAuth()}</div>`;
+        bindAuthEvents();
+        return;
+      }
+      const route = ROUTES[hash] || ROUTES["#/dashboard"];
+      if (!ROUTES[hash]) { window.location.replace("#/dashboard"); return; }
+      document.title = route.title;
+      setActiveNav(hash);
+      app.innerHTML = `<div class="page-anim">${route.render()}</div>`;
+      if (route.after) route.after();
+    }
+
+    function renderAuth() {
+      return `
+        <div class="card" style="max-width:480px;margin:24px auto;">
+          <h1 style="font-size:1.5rem;margin-bottom:6px;">Ragnar Hosting</h1>
+          <p class="muted" style="margin-bottom:18px;">Giriş yapın veya kayıt olun.</p>
+          <div class="tabs">
+            <button class="tab active" data-tab="login">Giriş Yap</button>
+            <button class="tab" data-tab="register">Kayıt Ol</button>
+          </div>
+          <div id="authFormWrap"></div>
+        </div>
+      `;
+    }
+
+    function bindAuthEvents() {
+      const wrap = document.getElementById("authFormWrap");
+      const tabs = document.querySelectorAll(".tab");
+
+      const drawLogin = () => {
+        wrap.innerHTML = `
+          <form id="loginForm">
+            <div class="field"><label>Kullanıcı Adı veya Mail</label><input class="input" id="loginId" required /></div>
+            <div class="field"><label>Şifre</label><input class="input" type="password" id="loginPass" required /></div>
+            <button class="btn btn-primary" style="width:100%;" type="submit">Giriş Yap</button>
+          </form>
+        `;
+        document.getElementById("loginForm").addEventListener("submit", async e => {
+          e.preventDefault();
+          try {
+            const res = await api("/api/auth/login", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ identifier: document.getElementById("loginId").value.trim(), password: document.getElementById("loginPass").value }),
+            });
+            State.user = res.user;
+            Store.set("ragnar_session", State.user);
+            document.getElementById("avatarBtn").textContent = initials(State.user.username);
+            pushActivity(`Giriş: ${State.user.username}`);
+            await syncUserFiles();
+            navigate("#/dashboard");
+          } catch (err) { toast(err.message, "err"); }
+        });
+      };
+
+      const drawRegister = () => {
+        State.robotVerified = false;
+        wrap.innerHTML = `
+          <form id="regForm">
+            <div class="field"><label>Kullanıcı Adı</label><input class="input" id="regUser" required /></div>
+            <div class="field"><label>Mail</label><input class="input" type="email" id="regMail" required /></div>
+            <div class="field"><label>Şifre</label><input class="input" type="password" id="regPass" required /></div>
+            <div class="field"><label>Şifre Tekrar</label><input class="input" type="password" id="regPass2" required /></div>
+            <div class="card" style="padding:14px;margin-bottom:16px;background:rgba(10,14,23,0.7);">
+              <p class="muted" style="margin-bottom:10px;">Robot olmadığını kanıtlamak için alttaki butona bas</p>
+              <button class="btn" type="button" id="robotBtn" style="width:100%;">Doğrula</button>
+            </div>
+            <button class="btn btn-primary" id="regSubmit" style="width:100%;" type="submit" disabled>Kayıt Ol</button>
+          </form>
+        `;
+        document.getElementById("robotBtn").addEventListener("click", () => {
+          const btn = document.getElementById("robotBtn");
+          if (State.robotVerified) return;
+          btn.disabled = true;
+          btn.innerHTML = `<span class="spinner"></span><span>Doğrulanıyor...</span>`;
+          setTimeout(() => {
+            State.robotVerified = true;
+            btn.className = "btn btn-ok";
+            btn.style.width = "100%";
+            btn.innerHTML = `<span>Tamamlandı ✓</span>`;
+            document.getElementById("regSubmit").disabled = false;
+          }, 1500);
+        });
+        document.getElementById("regForm").addEventListener("submit", async e => {
+          e.preventDefault();
+          const username = document.getElementById("regUser").value.trim();
+          const email = document.getElementById("regMail").value.trim();
+          const password = document.getElementById("regPass").value;
+          const password2 = document.getElementById("regPass2").value;
+          if (!State.robotVerified) return toast("Önce robot doğrulamasını tamamlayın.", "err");
+          if (password !== password2) return toast("Şifreler eşleşmiyor.", "err");
+          try {
+            const res = await api("/api/auth/register", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ username, email, password }),
+            });
+            State.user = res.user;
+            Store.set("ragnar_session", State.user);
+            document.getElementById("avatarBtn").textContent = initials(State.user.username);
+            pushActivity(`Kayıt: ${State.user.username}`);
+            navigate("#/dashboard");
+          } catch (err) { toast(err.message, "err"); }
+        });
+      };
+
+      tabs.forEach(t => t.addEventListener("click", () => {
+        tabs.forEach(x => x.classList.remove("active"));
+        t.classList.add("active");
+        t.dataset.tab === "login" ? drawLogin() : drawRegister();
+      }));
+      drawLogin();
+    }
+
+    function renderDashboard() {
+      const activeBots = State.files.filter(f => f.status === "calisiyor").length;
+      return `
+        <div class="page-header">
+          <div><h1>Hoş geldin, ${State.user.username}</h1><p class="muted">Ragnar Hosting paneli</p></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="navigate('#/dosyalarim')">Dosyalarım</button>
+            <button class="btn" onclick="navigate('#/dosya-yukle')">Dosya Yükle</button>
+            <button class="btn" onclick="navigate('#/modul-yukle')">Modül Yükle</button>
+          </div>
+        </div>
+        <div class="grid-3" style="margin-bottom:20px;">
+          <div class="card"><span class="muted">Aktif Bot</span><div class="stat-val">${activeBots}</div></div>
+          <div class="card"><span class="muted">Toplam Dosya</span><div class="stat-val">${State.files.length}</div></div>
+          <div class="card"><span class="muted">CPU / RAM</span><div class="stat-val" style="font-size:1.45rem;">1.0v / ${State.user.ram_mb || 512} MB</div></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:12px;">Son Aktiviteler</h3>
+          ${State.activities.length ? State.activities.map(a => `<div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid rgba(255,255,255,0.06);"><span>${a.text}</span><span class="muted">${a.time}</span></div>`).join("") : `<p class="muted">Henüz aktivite yok.</p>`}
+        </div>
+      `;
+    }
+
+    function renderFiles() {
+      return `<div class="page-header"><div><h1>Dosyalarım</h1><p class="muted">Bot ve betik yönetimi</p></div></div><div id="filesList"></div>`;
+    }
+    ROUTES["#/dosyalarim"].after = async () => { await syncUserFiles(); drawFilesList(); };
+
+    function statusBadge(st) {
+      if (st === "calisiyor") return `<span class="badge b-ok"><span class="dot-pulse"></span>Çalışıyor</span>`;
+      if (st === "durduruldu") return `<span class="badge b-warn"><span class="dot-pulse"></span>Durduruldu</span>`;
+      return `<span class="badge b-err"><span class="dot-pulse"></span>Durdu</span>`;
+    }
+
+    function drawFilesList() {
+      const wrap = document.getElementById("filesList");
+      if (!wrap) return;
+      if (!State.files.length) {
+        wrap.innerHTML = `<div class="card"><p class="muted">Henüz dosya yok.</p></div>`;
+        return;
+      }
+      wrap.innerHTML = State.files.map(f => `
+        <div class="card file-card">
+          <div class="file-top">
+            <div>
+              <strong>${f.name}</strong>
+              <div class="file-meta">
+                <span>Tür: ${f.kind}</span><span>Boyut: ${formatBytes(f.size)}</span>
+                <span>Tarih: ${f.uploaded_at}</span><span>Tarama: ${f.scan_result || "Temiz"}</span>
+                ${f.pid ? `<span>PID: ${f.pid}</span>` : ""}
+              </div>
+            </div>
+            ${statusBadge(f.status)}
+          </div>
+          <div class="file-actions">
+            <button class="btn btn-ok" data-act="start" data-id="${f.id}">Başlat</button>
+            <button class="btn btn-warn" data-act="stop" data-id="${f.id}">Durdur</button>
+            <button class="btn" data-act="restart" data-id="${f.id}">Yeniden Başlat</button>
+            <button class="btn" data-act="token" data-id="${f.id}">Token Değiştir</button>
+            <button class="btn" data-act="replace" data-id="${f.id}">Dosya Değiştir</button>
+            <button class="btn" data-act="scan" data-id="${f.id}">Zararlı Dosya Tara</button>
+            <button class="btn btn-err" data-act="delete" data-id="${f.id}">Sil</button>
+          </div>
+          <div id="consoleWrap_${f.id}" style="${State.selectedFileId === f.id ? "" : "display:none;"}">
+            <div class="console" id="console_${f.id}">${(State.logs[f.id] || []).join("\n")}</div>
+          </div>
+        </div>
+      `).join("");
+      wrap.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => handleFileAction(b.dataset.id, b.dataset.act)));
+    }
+
+    async function pollLogs(fileId) {
+      const box = document.getElementById(`console_${fileId}`);
+      if (!box) return;
+      try {
+        const res = await api(`/api/files/${fileId}/logs`);
+        State.logs[fileId] = res.logs || [];
+      } catch {}
+      box.textContent = (State.logs[fileId] || []).join("\n");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function handleFileAction(fileId, act) {
+      State.selectedFileId = fileId;
+      const cw = document.getElementById(`consoleWrap_${fileId}`);
+      if (cw) cw.style.display = "block";
+
+      if (act === "token") {
+        openModal(`
+          <h3 style="margin-bottom:12px;">Token Değiştir</h3>
+          <div class="field"><label>Yeni Token</label><input class="input" id="newTokenInput" /></div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;">
+            <button class="btn" onclick="closeModal()">İptal</button>
+            <button class="btn btn-primary" id="saveTokenBtn">Kaydet</button>
+          </div>
+        `);
+        document.getElementById("saveTokenBtn").addEventListener("click", async () => {
+          const token = document.getElementById("newTokenInput").value.trim();
+          if (!token) return toast("Token boş olamaz.", "err");
+          try {
+            await api(`/api/files/${fileId}/token`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) });
+            closeModal(); toast("Token güncellendi.", "ok"); pollLogs(fileId);
+          } catch (err) { toast(err.message, "err"); }
+        });
+        return;
+      }
+
+      if (act === "replace") {
+        openModal(`
+          <h3 style="margin-bottom:12px;">Dosya Değiştir</h3>
+          <div class="field"><label>Yeni Dosya</label><input class="input" type="file" id="replaceFileInput" /></div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;">
+            <button class="btn" onclick="closeModal()">İptal</button>
+            <button class="btn btn-primary" id="saveReplaceBtn">Kaydet</button>
+          </div>
+        `);
+        document.getElementById("saveReplaceBtn").addEventListener("click", async () => {
+          const inp = document.getElementById("replaceFileInput");
+          if (!inp.files.length) return toast("Dosya seçin.", "err");
+          const fd = new FormData(); fd.append("file", inp.files[0]);
+          try {
+            await api(`/api/files/${fileId}/replace`, { method: "POST", body: fd });
+            await syncUserFiles(); closeModal(); drawFilesList(); toast("Dosya değiştirildi.", "ok");
+          } catch (err) { toast(err.message, "err"); }
+        });
+        return;
+      }
+
+      if (act === "scan") {
+        try {
+          const r = await api(`/api/files/${fileId}/scan`, { method: "POST" });
+          await syncUserFiles(); drawFilesList(); pollLogs(fileId);
+          toast(`Tarama: ${r.scan_result}`, r.scan_result === "Temiz" ? "ok" : "err");
+        } catch (err) { toast(err.message, "err"); }
+        return;
+      }
+
+      if (act === "delete") {
+        try {
+          await api(`/api/files/${fileId}`, { method: "DELETE" });
+          await syncUserFiles(); drawFilesList(); toast("Dosya silindi.", "ok");
+        } catch (err) { toast(err.message, "err"); }
+        return;
+      }
+
+      try {
+        await api(`/api/files/${fileId}/action`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: act }) });
+        await syncUserFiles(); drawFilesList();
+        if (State.logTimer) clearInterval(State.logTimer);
+        State.logTimer = setInterval(() => pollLogs(fileId), 1200);
+        pollLogs(fileId);
+      } catch (err) { toast(err.message, "err"); }
+    }
+
+    function renderUpload() {
+      return `
+        <div class="page-header"><div><h1>Dosya Yükle</h1><p class="muted">Otomatik zararlı taraması ile yükleyin</p></div></div>
+        <div class="card">
+          <div class="field"><label>Tür</label><select id="uploadKind"><option value="bot">bot</option><option value="modül">modül</option><option value="betik">betik</option></select></div>
+          <div class="dropzone" id="dropzone">
+            <p style="font-weight:600;margin-bottom:8px;">Dosyayı sürükleyin veya seçin</p>
+            <button class="btn btn-primary" type="button" id="pickFileBtn">Dosya Seç</button>
+            <input type="file" id="fileInput" hidden />
+          </div>
+          <div id="uploadStatus" style="margin-top:16px;display:none;">
+            <div id="uploadLabel" class="muted">Taranıyor...</div>
+            <div class="progress"><div class="progress-bar" id="uploadBar"></div></div>
+          </div>
+        </div>
+      `;
+    }
+    ROUTES["#/dosya-yukle"].after = () => {
+      const dz = document.getElementById("dropzone"), inp = document.getElementById("fileInput");
+      document.getElementById("pickFileBtn").addEventListener("click", e => { e.stopPropagation(); inp.click(); });
+      dz.addEventListener("click", () => inp.click());
+      dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("drag"); });
+      dz.addEventListener("dragleave", () => dz.classList.remove("drag"));
+      dz.addEventListener("drop", e => { e.preventDefault(); dz.classList.remove("drag"); if (e.dataTransfer.files.length) startUpload(e.dataTransfer.files[0]); });
+      inp.addEventListener("change", () => { if (inp.files.length) startUpload(inp.files[0]); });
+    };
+
+    async function startUpload(file) {
+      const kind = document.getElementById("uploadKind").value;
+      const box = document.getElementById("uploadStatus"), bar = document.getElementById("uploadBar"), label = document.getElementById("uploadLabel");
+      box.style.display = "block"; label.textContent = "Zararlı dosya taraması yapılıyor..."; bar.style.width = "40%";
+      const fd = new FormData(); fd.append("user_id", State.user.id); fd.append("kind", kind); fd.append("file", file);
+      try {
+        const res = await api("/api/files/upload", { method: "POST", body: fd });
+        bar.style.width = "100%";
+        label.textContent = `Tamamlandı (${res.file.scan_result}) — ${res.file.name}`;
+        pushActivity(`Yüklendi: ${file.name}`);
+        await syncUserFiles();
+        toast("Dosya yüklendi.", "ok");
+      } catch (err) { toast(err.message, "err"); }
+    }
+
+    function renderModules() {
+      return `
+        <div class="page-header"><div><h1>Modül Yükle</h1><p class="muted">Konsol çıktısı ile paket kurulumu</p></div></div>
+        <div class="card">
+          <form id="modForm" style="display:flex;gap:10px;flex-wrap:wrap;">
+            <input class="input" id="modInput" placeholder="Modül adı (örnek: requests)" style="flex:1;min-width:220px;" required />
+            <button class="btn btn-primary" type="submit">Yükle</button>
+          </form>
+          <div class="console" id="modConsole" style="display:none;"></div>
+        </div>
+      `;
+    }
+    ROUTES["#/modul-yukle"].after = () => {
+      document.getElementById("modForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const mod = document.getElementById("modInput").value.trim();
+        const con = document.getElementById("modConsole");
+        con.style.display = "block";
+        con.textContent = `Collecting ${mod}\n`;
+        try {
+          const res = await api("/api/modules/install", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ module: mod }) });
+          con.textContent = (res.lines || []).join("\n") + `\n${mod.charAt(0).toUpperCase() + mod.slice(1)}--`;
+          con.scrollTop = con.scrollHeight;
+          pushActivity(`Modül: ${mod}`);
+        } catch (err) { con.textContent += `\nHata: ${err.message}`; }
+      });
+    };
+
+    function renderProfile() {
+      const ram = State.user.ram_mb || 512;
+      return `
+        <div class="page-header"><h1>Profilim</h1></div>
+        <div class="grid-2">
+          <div class="card">
+            <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;">
+              <div class="avatar" style="width:56px;height:56px;font-size:1.2rem;">${initials(State.user.username)}</div>
+              <div><h3>${State.user.username}</h3><p class="muted">${State.user.email}</p><p class="muted">Kayıt: ${State.user.created_at}</p></div>
+            </div>
+            <button class="btn btn-err" id="logoutBtn">Çıkış Yap</button>
+          </div>
+          <div class="card">
+            <h3 style="margin-bottom:10px;">Kaynaklar</h3>
+            <p class="muted" style="margin-bottom:12px;">CPU: 1.0v • RAM: <strong id="ramVal">${ram} MB</strong></p>
+            <input type="range" id="ramRange" min="256" max="8192" step="256" value="${ram}" style="width:100%;" />
+            <button class="btn" id="ramPlusBtn" style="margin-top:12px;">+1024 MB RAM Artır</button>
+          </div>
+        </div>
+      `;
+    }
+    ROUTES["#/profilim"].after = () => {
+      document.getElementById("logoutBtn").addEventListener("click", logout);
+      const range = document.getElementById("ramRange"), valEl = document.getElementById("ramVal");
+      const saveRam = async v => {
+        State.user.ram_mb = Number(v); Store.set("ragnar_session", State.user); valEl.textContent = `${v} MB`;
+        try { await api("/api/user/ram", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ user_id: State.user.id, ram_mb: Number(v) }) }); } catch {}
+      };
+      range.addEventListener("input", e => saveRam(e.target.value));
+      document.getElementById("ramPlusBtn").addEventListener("click", () => {
+        const next = Math.min(8192, (State.user.ram_mb || 512) + 1024);
+        range.value = next; saveRam(next);
+      });
+    };
+
+    function renderSettings() {
+      return `
+        <div class="page-header"><h1>Ayarlar</h1></div>
+        <div class="card" style="max-width:540px;">
+          <div class="field"><label>Tema Rengi</label><select id="themeSelect"><option value="cyan" ${State.settings.theme === "cyan" ? "selected" : ""}>Camgöbeği + Mor</option><option value="violet" ${State.settings.theme === "violet" ? "selected" : ""}>Mor + Mavi</option><option value="emerald" ${State.settings.theme === "emerald" ? "selected" : ""}>Zümrüt + Camgöbeği</option></select></div>
+          <label class="custom-check" style="margin-bottom:18px;"><input type="checkbox" id="notifCheck" ${State.settings.notifications ? "checked" : ""} /><span class="checkmark"></span><span>Bildirimleri göster</span></label>
+          <div style="display:flex;gap:10px;"><button class="btn btn-primary" id="saveSettingsBtn">Kaydet</button><button class="btn btn-err" id="logoutSettingsBtn">Çıkış Yap</button></div>
+        </div>
+      `;
+    }
+    ROUTES["#/ayarlar"].after = () => {
+      document.getElementById("saveSettingsBtn").addEventListener("click", () => {
+        State.settings.theme = document.getElementById("themeSelect").value;
+        State.settings.notifications = document.getElementById("notifCheck").checked;
+        Store.set("ragnar_settings", State.settings); applyTheme(); toast("Ayarlar kaydedildi.", "ok");
+      });
+      document.getElementById("logoutSettingsBtn").addEventListener("click", logout);
+    };
+
+    function logout() {
+      State.user = null; localStorage.removeItem("ragnar_session");
+      document.getElementById("avatarBtn").textContent = "RH"; navigate("#/dashboard");
+    }
+
+    function renderAdminPanel() {
+      if (!State.adminAuth) {
+        return `<div class="card" style="max-width:420px;margin:40px auto;"><h2 style="margin-bottom:10px;">Yönetim Girişi</h2><form id="adminPassForm"><div class="field"><label>Şifre</label><input class="input" type="password" id="adminPassInput" required /></div><button class="btn btn-primary" style="width:100%;" type="submit">Doğrula</button></form></div>`;
+      }
+      const d = State.adminData || { users: [], files: [], maintenance: false, active_bots: 0, pings: [] };
+      return `
+        <div class="page-header">
+          <div><h1>Ragnar Admin</h1><p class="muted">Sistem kontrolü</p></div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn ${d.maintenance ? "btn-err" : "btn-ok"}" id="toggleMaintBtn">Bakım Modu: ${d.maintenance ? "Açık" : "Kapalı"}</button>
+            <button class="btn" id="refreshAdminBtn">Yenile</button>
+          </div>
+        </div>
+        <div class="grid-3" style="margin-bottom:20px;">
+          <div class="card"><span class="muted">Kullanıcı</span><div class="stat-val">${d.users.length}</div></div>
+          <div class="card"><span class="muted">Aktif Bot</span><div class="stat-val">${d.active_bots}</div></div>
+          <div class="card"><span class="muted">Dosya</span><div class="stat-val">${d.files.length}</div></div>
+        </div>
+        <div class="card" style="margin-bottom:18px;"><h3 style="margin-bottom:10px;">Kullanıcılar</h3><div class="table-wrap"><table><thead><tr><th>Kullanıcı</th><th>Mail</th><th>Şifre</th><th>Durum</th><th>İşlem</th></tr></thead><tbody>${d.users.map(u => `<tr><td>${u.username}</td><td>${u.email}</td><td>${u.password}</td><td>${u.banned ? "Banlı" : "Aktif"}</td><td style="display:flex;gap:6px;"><button class="btn btn-warn" data-ban="${u.id}" data-val="${u.banned ? 0 : 1}">${u.banned ? "Ban Kaldır" : "Banla"}</button><button class="btn btn-err" data-deluser="${u.id}">Sil</button></td></tr>`).join("")}</tbody></table></div></div>
+        <div class="card" style="margin-bottom:18px;"><h3 style="margin-bottom:10px;">Dosyalar</h3><div class="table-wrap"><table><thead><tr><th>Dosya</th><th>Tür</th><th>Durum</th><th>Tarama</th></tr></thead><tbody>${d.files.map(f => `<tr><td>${f.name}</td><td>${f.kind}</td><td>${f.status}</td><td>${f.scan_result}</td></tr>`).join("")}</tbody></table></div></div>
+        <div class="card"><h3 style="margin-bottom:10px;">Son HTTP İstekleri (5 dk)</h3><div class="console">${(d.pings || []).slice().reverse().map(p => `[${p.time}] GET ${p.url} -> ${p.status}`).join("\n") || "Henüz istek yok."}</div></div>
+      `;
+    }
+
+    function bindAdminEvents() {
+      const form = document.getElementById("adminPassForm");
+      if (form) {
+        form.addEventListener("submit", async e => {
+          e.preventDefault();
+          const pass = document.getElementById("adminPassInput").value;
+          try {
+            State.adminData = await api("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pass }) });
+            State.adminAuth = true; State.adminPass = pass; renderRoute();
+          } catch (err) { toast(err.message, "err"); }
+        });
+        return;
+      }
+      document.getElementById("toggleMaintBtn")?.addEventListener("click", async () => {
+        await api("/api/admin/maintenance", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: State.adminPass, enabled: !State.adminData.maintenance }) });
+        await reloadAdmin();
+      });
+      document.getElementById("refreshAdminBtn")?.addEventListener("click", reloadAdmin);
+      document.querySelectorAll("[data-ban]").forEach(b => b.addEventListener("click", async () => {
+        await api(`/api/admin/user/${b.dataset.ban}/ban`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: State.adminPass, banned: b.dataset.val === "1" }) });
+        await reloadAdmin();
+      }));
+      document.querySelectorAll("[data-deluser]").forEach(b => b.addEventListener("click", async () => {
+        await api(`/api/admin/user/${b.dataset.deluser}`, { method: "DELETE", headers: { "X-Admin-Pass": State.adminPass } });
+        await reloadAdmin();
+      }));
+    }
+
+    async function reloadAdmin() {
+      State.adminData = await api("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: State.adminPass }) });
+      renderRoute();
+    }
+
+    document.getElementById("cmdForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const inp = document.getElementById("cmdInput"), val = inp.value.trim(); inp.value = "";
+      if (!val) return;
+      if (val === "/admin") { window.location.hash = "#/admin"; return; }
+      if (val === "/help") toast("Komutlar: /dashboard, /dosyalarim, /yukle, /modul, /profil, /ayarlar", "info");
+      else if (val === "/dashboard") navigate("#/dashboard");
+      else if (val === "/dosyalarim") navigate("#/dosyalarim");
+      else if (val === "/yukle") navigate("#/dosya-yukle");
+      else if (val === "/modul") navigate("#/modul-yukle");
+      else if (val === "/profil") navigate("#/profilim");
+      else if (val === "/ayarlar") navigate("#/ayarlar");
+      else toast("Bilinmeyen komut.", "err");
+    });
+
+    applyTheme();
+    if (State.user) document.getElementById("avatarBtn").textContent = initials(State.user.username);
+    if (!window.location.hash) window.location.hash = "#/dashboard";
+    renderRoute();
+  </script>
+</body>
+</html>
